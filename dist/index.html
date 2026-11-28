@@ -56,7 +56,11 @@ async function api(path, actor, payload) {
   if (path === '/session' && (response.status === 404 || data?.message === '请选择演示角色')) {
     throw new Error('当前仍在运行旧版服务。请重启本地服务，再刷新此页。');
   }
-  if (!response.ok) throw new Error(data.message);
+  if (!response.ok) {
+    const error = new Error(data.message);
+    error.status = response.status;
+    throw error;
+  }
   return data;
 }
 const taker = () => undefined;
@@ -75,7 +79,29 @@ async function refresh() {
   el('page-title').textContent = dealerView ? 'ETF 大宗交易报价模块' : 'ETF 大宗交易意向发布模块';
   el('list-title').textContent = dealerView ? '待处理询价' : '我的意向';
   el('workflow-title').textContent = dealerView ? '本机构确认单' : '双方确认与成交回报';
-  const list = await api('/intents', actor);
+  for (const id of ['desk','detail','workflow']) {
+    el(id).innerHTML = '<p role="status">正在加载当前意向…</p>';
+  }
+  const requestedId = selected;
+  const loadDetails = id => Promise.all([
+    dealerView ? null : api('/intents/'+id+'/matches', actor),
+    dealerView ? api('/intents/'+id+'/quotes', actor) : [],
+    api('/intents/'+id+'/workflow', actor)
+  ]).then(value => ({value}), error => ({error}));
+  const pending = requestedId ? loadDetails(requestedId) : null;
+  let list;
+  try {
+    list = await api('/intents', actor);
+  } catch (error) {
+    if (request !== generation) return;
+    if (error.status === 401) {
+      await showSession(null);
+      el('login-status').textContent = '登录会话已失效，请重新登录。';
+      return;
+    }
+    for (const id of ['desk','detail','workflow']) el(id).textContent = '加载失败，请重试。';
+    throw error;
+  }
   if (request !== generation) return;
   rows = list;
   const state = row => ({DRAFT:'草稿',FILLED:'已成交',WITHDRAWN:'已撤回',EXPIRED:'已过期'}[row.status] ||
@@ -94,12 +120,18 @@ async function refresh() {
     return;
   }
   const row = rows.find(item => item.id === selected);
-  const [result, own, matches] = await Promise.all([
-    dealerView ? null : api(path('matches'), actor),
-    dealerView ? api(path('quotes'), actor) : [],
-    api(path('workflow'), actor)
-  ]);
+  const details = await (pending && requestedId === selected ? pending : loadDetails(selected));
   if (request !== generation) return;
+  if (details.error) {
+    if (details.error.status === 401) {
+      await showSession(null);
+      el('login-status').textContent = '登录会话已失效，请重新登录。';
+      return;
+    }
+    for (const id of ['desk','detail','workflow']) el(id).textContent = '加载失败，请重新选择意向重试。';
+    throw details.error;
+  }
+  const [result, own, matches] = details.value;
   const basis = row.benchmark_type;
   const terms = basis ? basis+' · '+windows[row.benchmark_window]+' · 加减点边界 '+(row.limit_mills-1001)+' bp' : '限价 '+price(row.limit_mills)+' 元';
   const facts = '<p>'+row.etf_code+' · '+(row.side==='BUY'?'买入':'卖出')+' '+fmt(row.quantity)+' 份 · '+state(row)+'</p><p>'+terms+' · '+(row.allow_partial?'允许部分成交':'不允许部分成交')+' · 有效至 '+deadline(row)+'（北京时间）</p>';
