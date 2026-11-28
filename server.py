@@ -1,4 +1,5 @@
 import json
+import hmac
 import os
 import re
 import secrets
@@ -19,6 +20,26 @@ DEMO_EXPIRY_MS = int(datetime.fromisoformat("2026-12-30T23:59:59+08:00").timesta
 ACCOUNTS = {"fund": (1, "公募基金 A"), "insurance": (6, "保险资管 B"), "bank": (7, "银行理财 C"),
             "market-maker": (2, "国际做市商 A"), "broker": (3, "券商自营 B")}
 SESSIONS = {}
+SESSION_SECRET = os.environ.get("SESSION_SECRET", "").encode()
+
+
+def signed_session(account_name, expires):
+    payload = f"{account_name}.{expires}"
+    signature = hmac.digest(SESSION_SECRET, payload.encode(), "sha256").hex()
+    return f"{payload}.{signature}"
+
+
+def read_session(token):
+    if not SESSION_SECRET:
+        return SESSIONS.get(token)
+    parts = token.split(".")
+    if len(parts) != 3 or parts[0] not in ACCOUNTS or not re.fullmatch(r"[0-9]{1,16}", parts[1]):
+        return None
+    account_name, expiry, _ = parts
+    expires = int(expiry)
+    if not token.isascii() or not hmac.compare_digest(token, signed_session(account_name, expires)):
+        return None
+    return ACCOUNTS[account_name], expires
 TAKERS = (1, 6, 7)
 MAKERS = (2, 3, 4, 5)
 
@@ -191,7 +212,7 @@ class Handler(BaseHTTPRequestHandler):
         try:
             cookie = SimpleCookie(self.headers.get("Cookie", "")).get("etf_session")
             token = cookie.value if cookie else ""
-            session = SESSIONS.get(token)
+            session = read_session(token)
             if session and session[1] <= clock():
                 SESSIONS.pop(token, None)
                 session = None
@@ -206,8 +227,12 @@ class Handler(BaseHTTPRequestHandler):
                         self.send(401, {"message": "账号或密码错误"})
                         return
                     SESSIONS.pop(token, None)
-                    token = secrets.token_urlsafe(32)
-                    SESSIONS[token] = (account, clock() + 8 * 3600000)
+                    expires = clock() + 8 * 3600000
+                    if SESSION_SECRET:
+                        token = signed_session(login["account"], expires)
+                    else:
+                        token = secrets.token_urlsafe(32)
+                        SESSIONS[token] = (account, expires)
                     self.send(200, self.identity(account), cookie=f"etf_session={token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=28800")
                 else:
                     self.send(200, self.identity(session[0]) if session else None)
