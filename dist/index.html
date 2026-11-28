@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ETF 大宗询报价</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#eef2f7;color:#122338;font:16px/1.55 "Inter","Microsoft YaHei",sans-serif}header{background:#10253c;color:white;padding:18px max(24px,calc((100vw - 1180px)/2));display:flex;justify-content:space-between;gap:16px;align-items:center}header strong{white-space:nowrap}button,select,input{font:inherit}button{cursor:pointer;border:0;border-radius:7px;padding:9px 14px;background:#067467;color:white}header button{background:#264058}header button[aria-pressed=true]{background:#087f72}main{max-width:1228px;margin:auto;padding:32px 24px}h1{margin:0;font-size:32px}h2{font-size:19px;margin:0 0 16px}p{margin:8px 0;color:#526478}.grid{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;margin-top:22px}.panel{background:white;border:1px solid #dce4ee;border-radius:13px;padding:21px;margin-bottom:18px}.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:grid;gap:4px;font-size:14px;font-weight:600}input,select{width:100%;min-width:0;border:1px solid #c9d5e3;border-radius:6px;padding:7px;color:inherit;background:white}.check{display:flex;align-items:center;margin:14px 0}.check input{width:auto}.card{border:1px solid #dce4ee;background:#f8fafc;color:#122338;text-align:left;width:100%;margin:5px 0}.card.active{border-color:#087f72;background:#e6f5f1}.tag{display:inline-block;background:#e6f5f1;color:#036256;border-radius:20px;padding:2px 10px;font-size:14px}.table{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:11px 8px;border-bottom:1px solid #e4ebf3}th{color:#526478;font-size:14px}.muted{font-size:14px;color:#526478}.summary{display:flex;gap:12px;flex-wrap:wrap;margin:15px 0}.summary div{flex:1;min-width:120px;background:#f0f5f9;padding:10px;border-radius:8px}.summary b{display:block}.notice{min-height:24px;color:#087060}@media(max-width:760px){.grid{grid-template-columns:1fr}header{flex-wrap:wrap}main{padding:22px 14px}}
+[hidden]{display:none!important}header nav{display:flex;gap:4px}header a{color:#dce7f3;text-decoration:none;padding:8px 13px;border-radius:6px}header a[aria-current=page]{color:white;background:#08766a}.panel>.panel{margin-bottom:10px}h1{font-size:27px}.grid{grid-template-columns:minmax(220px,320px) minmax(0,1fr)}@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.login{max-width:650px;margin:4vh auto}.login form{margin-top:18px}.login button{margin-top:6px}.recommendation{background:#f0f8f3;border-left:3px solid #42845d;border-radius:6px;padding:12px 15px;margin:0 0 12px}.recommendation p:last-child{margin-bottom:0}.alert-item{padding:7px 10px;border-radius:5px;background:#fff4d8;color:#684b0b}.alert-item.is-danger{background:#fce8e7;color:#862d32}.recommended-qty{background:#e8f4eb;color:#205936;font-weight:700}.coverage-warning{background:#fff4d8!important;color:#684b0b}.market-reference{background:#edf4fb;color:#214363;border-radius:6px;padding:12px 15px;margin:0 0 12px}.market-reference p{margin-bottom:0}.excluded-details{margin-top:16px;border-top:1px solid #dce4ee;padding-top:12px}.excluded-details summary{cursor:pointer;font-weight:600}.excluded-details td .alert-item{display:inline-block}fieldset{margin:12px 0;border:1px solid #dce4ee;border-radius:6px}fieldset label{display:flex;align-items:center;gap:8px}fieldset input{width:auto}</style>
+<header><strong>ETF 大宗询报价</strong><div id="account-bar" hidden><span id="account-name"></span> <button id="logout">退出登录</button></div></header>
+<main id="welcome"><section class="panel login"><h1>登录机构工作台</h1><p>请选择一家演示机构，登录后进入对应业务模块。</p>
+<form id="login"><div class="fields"><label>登录机构<select name="account"><option value="fund">公募基金 A</option><option value="insurance">保险资管 B</option><option value="bank">银行理财 C</option><option value="market-maker">国际做市商 A</option><option value="broker">券商自营 B</option></select></label><label>密码<input name="password" type="password" autocomplete="current-password" required></label></div><p>以上演示账号统一密码 <strong>123456</strong></p><button>登录</button></form><p id="login-status" role="status"></p></section></main>
+<main id="workspace" hidden><h1 id="page-title">ETF 大宗交易意向发布模块</h1><p>演示环境 · 虚构机构与报价</p><div class="grid"><aside>
+<section class="panel"><h2 id="list-title">我的意向</h2><div id="list"></div></section>
+<section class="panel" id="publish"><h2>发布意向</h2><form id="intent"><div class="fields">
+<label>ETF 代码<input name="code" value="510300" required pattern="[0-9]{6}"></label>
+<label>方向<select name="side"><option value="BUY">买入</option><option value="SELL">卖出</option></select></label>
+<label>数量（份）<input name="qty" type="number" min="1" max="1000000000" value="1000000" required></label>
+<label>意向价格方式<select name="pricing_mode"><option value="LIMIT">限价</option><option value="BENCHMARK">基准价</option></select></label><label id="limit-field">限价（元/份）<input name="limit" type="number" min=".001" step=".001" value="1.003" required></label>
+<label class="basis" hidden>基准类型<select name="benchmark_type"><option>TWAP</option><option>VWAP</option><option>NAV</option><option>MOC</option></select></label><label class="basis" hidden>取价窗口<select name="benchmark_window"></select></label><label class="basis" hidden>加减点边界（bp）<input name="spread_limit" type="number" value="10" min="-1000" max="1000"></label><label>有效期（分钟）<input name="minutes" type="number" min="1" max="43200" value="1440" required></label></div>
+<label class="check"><input name="partial" type="checkbox" checked>允许部分成交</label><fieldset><legend>邀请报价机构</legend><label><input type="checkbox" name="recipient" value="2" checked>国际做市商 A</label><label><input type="checkbox" name="recipient" value="3" checked>券商自营 B</label></fieldset><button name="submit" value="publish">发布意向</button> <button name="submit" value="draft">保存草稿</button></form></section></aside>
+<div><section class="panel" id="maker-panel" hidden><h2>提交报价</h2><div id="desk"></div></section><section class="panel" id="ranking-panel"><h2>报价排序与选择</h2><div id="detail"></div></section><section class="panel"><h2><span id="workflow-title">双方二次确认与模拟成交</span></h2><div id="workflow"></div></section><p class="notice" id="status" role="status"></p></div></div></main>
+<script>
+const el = id => document.getElementById(id);
+const fmt = n => Number(n).toLocaleString('zh-CN');
+const price = mills => (mills/1000).toFixed(3);
+const quotePrice = q => q.spread_bps === null ? q.price + ' 元' : q.spread_bps + ' bp';
+const deadline = row => new Date(row.expires_ms).toLocaleString('zh-CN', {timeZone:'Asia/Shanghai'});
+const windows = {DAY:'全天',AM:'上午',PM:'下午',CLOSE:'收盘'};
+const intentForm = el('intent');
+function syncPricing() {
+  const form = intentForm.elements;
+  const benchmark = form.pricing_mode.value === 'BENCHMARK';
+  el('limit-field').hidden = benchmark;
+  form.limit.disabled = benchmark;
+  for (const field of document.querySelectorAll('.basis')) field.hidden = !benchmark;
+  const keys = ['NAV','MOC'].includes(form.benchmark_type.value) ? ['CLOSE'] : ['DAY','AM','PM'];
+  form.benchmark_window.innerHTML = keys.map(key => '<option value="'+key+'">'+windows[key]+'</option>').join('');
+}
+intentForm.elements.pricing_mode.onchange = intentForm.elements.benchmark_type.onchange = syncPricing;
+syncPricing();
+let selected;
+let rows = [];
+let generation = 0;
+let identity = null;
+async function api(path, actor, payload) {
+  let response;
+  try {
+    response = await fetch(path, {
+      method: payload ? 'POST' : 'GET',
+      headers: {'Content-Type':'application/json'},
+      credentials: 'same-origin',
+      body: payload ? JSON.stringify(payload) : undefined
+    });
+  } catch {
+    throw new Error('无法连接本地服务。请保持启动窗口打开，并使用窗口显示的网址。');
+  }
+  const data = await response.json();
+  if (path === '/session' && (response.status === 404 || data?.message === '请选择演示角色')) {
+    throw new Error('当前仍在运行旧版服务。请重启本地服务，再刷新此页。');
+  }
+  if (!response.ok) throw new Error(data.message);
+  return data;
+}
+const taker = () => undefined;
+const maker = () => undefined;
+const path = endpoint => '/intents/'+selected+'/'+endpoint;
+function run(work) {
+  Promise.resolve().then(work).catch(error => { el('status').textContent = error.message; });
+}
+async function refresh() {
+  const request = ++generation;
+  const dealerView = identity.role === 'MAKER';
+  const actor = dealerView ? maker() : taker();
+  el('publish').hidden = dealerView;
+  el('maker-panel').hidden = !dealerView;
+  el('ranking-panel').hidden = dealerView;
+  el('page-title').textContent = dealerView ? 'ETF 大宗交易报价模块' : 'ETF 大宗交易意向发布模块';
+  el('list-title').textContent = dealerView ? '待处理询价' : '我的意向';
+  el('workflow-title').textContent = dealerView ? '本机构确认单' : '双方确认与成交回报';
+  const list = await api('/intents', actor);
+  if (request !== generation) return;
+  rows = list;
+  const state = row => ({DRAFT:'草稿',FILLED:'已成交',WITHDRAWN:'已撤回',EXPIRED:'已过期'}[row.status] ||
+    (row.expires_ms <= Date.now() ? '已过期' : row.status === 'MATCHING' ? '匹配中' : '已发布'));
+  const historical = new Set(['已撤回','已过期','已成交']);
+  const current = rows.filter(row => !historical.has(state(row)));
+  const history = rows.filter(row => historical.has(state(row)));
+  selected = rows.some(row => row.id === selected) ? selected : (current[0] ?? history[0])?.id;
+  const card = row => '<button class="card '+(row.id === selected?'active':'')+
+    '" data-intent="'+row.id+'">#'+row.id+' · '+row.etf_code+' · '+(row.side==='BUY'?'买入':'卖出')+
+    ' · '+state(row)+'</button>';
+  el('list').innerHTML = (current.map(card).join('') || '<p>暂无进行中的意向。</p>')+
+    (history.length ? '<details '+(history.some(row => row.id===selected)?'open':'')+'><summary>历史意向（'+history.length+'）</summary>'+history.map(card).join('')+'</details>' : '');
+  if (!selected) {
+    for (const id of ['desk','detail','workflow']) el(id).innerHTML = '<p>请先在列表中选择一笔意向。</p>';
+    return;
+  }
+  const row = rows.find(item => item.id === selected);
+  const [result, own, matches] = await Promise.all([
+    dealerView ? null : api(path('matches'), actor),
+    dealerView ? api(path('quotes'), actor) : [],
+    api(path('workflow'), actor)
+  ]);
+  if (request !== generation) return;
+  const basis = row.benchmark_type;
+  const terms = basis ? basis+' · '+windows[row.benchmark_window]+' · 加减点边界 '+(row.limit_mills-1001)+' bp' : '限价 '+price(row.limit_mills)+' 元';
+  const facts = '<p>'+row.etf_code+' · '+(row.side==='BUY'?'买入':'卖出')+' '+fmt(row.quantity)+' 份 · '+state(row)+'</p><p>'+terms+' · '+(row.allow_partial?'允许部分成交':'不允许部分成交')+' · 有效至 '+deadline(row)+'（北京时间）</p>';
+  const available = row.quantity - row.filled_quantity - row.reserved_quantity;
+  const open = ['PUBLISHED','MATCHING'].includes(row.status) && row.expires_ms > Date.now() && available > 0;
+  const reference = ({
+    '510300': ['华泰柏瑞沪深300ETF', '3.959', '2026-11-26'],
+    '510500': ['南方中证500ETF', '5.888', '2026-11-26'],
+    '159915': ['易方达创业板ETF', '2.217', '2026-11-26'],
+    '588000': ['华夏科创50ETF', '1.233', '2026-11-26'],
+    '510050': ['华夏上证50ETF', '2.962', '2026-11-27']
+  })[row.etf_code];
+  const marketPrice = reference ? reference[1]+' 元' : '—';
+  const referenceCard = '<section class="market-reference"><strong>行情对照</strong>'+
+    (reference ? '<p>'+reference[0]+' · '+row.etf_code+' · '+reference[2]+' 收盘价 <b>'+marketPrice+
+      '/份</b>（历史快照）</p>' : '<p>暂无公开行情快照</p>')+'</section>';
+  const activeQuote = own.find(q => q.status === 'ACTIVE');
+  const quoteHistory = dealerView && own.length ? '<details><summary>本机构报价历史（'+own.length+'）</summary>'+
+    own.map(q => '<p>#'+q.quote_id+' · '+quotePrice(q)+' · '+fmt(q.quoted_quantity)+' 份 · '+deadline(q)+' · '+
+      ({ACTIVE:'有效',WITHDRAWN:'已撤回',EXPIRED:'已过期',SELECTED:'已选中',EXHAUSTED:'已用尽'}[q.status] || q.status)+'</p>').join('')+'</details>' : '';
+  el('desk').innerHTML = '<p>当前询价 #'+row.id+' · '+row.owner+'</p>'+facts+referenceCard+
+    (activeQuote ? '<p>本机构最新有效记录 '+quotePrice(activeQuote)+' / '+fmt(activeQuote.quoted_quantity)+' 份 · '+(activeQuote.allow_partial?'接受部分':'仅接受全量')+' · 有效至 '+deadline(activeQuote)+'</p>' : '')+
+    (open ? '<form id="quote"><p>报价方式 · '+(basis?basis+' / '+windows[row.benchmark_window]+' / 加减点':'固定单价')+'</p><div class="fields"><label>'+(basis?'报价加减点（bp）':'报价（元/份）')+'<input name="price" type="number" '+(basis?'min="-1000" max="1000" step="1"':'min=".001" step=".001"')+' required value="'+(basis?row.limit_mills-1001:price(row.limit_mills))+'"></label><label>数量（份）<input name="qty" type="number" min="1" max="'+available+'" value="'+available+'" required></label><label>报价有效期（分钟）<input name="valid_minutes" type="number" min="1" max="43200" value="1440" required></label><label>成交数量条件<select name="allow_partial"><option value="true">接受部分成交</option><option value="false">仅接受报价全量</option></select></label></div><p class="muted">报价有效期最晚至意向截止时间。</p><p><button>'+(activeQuote?'更新报价':'提交报价')+'</button></p></form>' : '<p>当前意向暂停接收报价。</p>')+
+    (activeQuote ? '<button data-action="withdraw_quote" data-id="'+activeQuote.quote_id+'">撤回报价</button>' : '')+quoteHistory;
+  if (open && activeQuote) {
+    const quoteForm = el('quote').elements;
+    quoteForm.price.value = basis ? activeQuote.spread_bps : activeQuote.price;
+    quoteForm.qty.value = Math.min(available,activeQuote.quoted_quantity);
+    quoteForm.allow_partial.value = String(activeQuote.allow_partial);
+  }
+  const excluded = result?.excluded_quotes || [];
+  const excludedDetails = excluded.length ?
+    '<details class="excluded-details"><summary>未纳入推荐的报价明细（'+excluded.length+' 笔）</summary>'+
+    '<div class="table"><table><thead><tr><th>机构</th><th>价格</th><th>市场价参考</th><th>报价量</th><th>成交条件</th><th>提交时间</th><th>原因</th></tr></thead><tbody>'+
+    excluded.map(q => '<tr><td>'+q.name+'</td><td>'+quotePrice(q)+'</td><td>'+marketPrice+'</td><td>'+fmt(q.quoted_quantity)+
+      '</td><td>'+(q.allow_partial?'可部分':'仅全量')+'</td><td>'+new Date(q.submitted_ms).toLocaleTimeString('zh-CN')+
+      '</td><td><span class="alert-item '+(q.reason==='超出限价条件'?'is-danger':'')+'">'+q.reason+'</span></td></tr>').join('')+
+    '</tbody></table></div></details>' : '';
+  if (!dealerView) el('detail').innerHTML = facts+referenceCard+
+    (row.status==='DRAFT' && row.expires_ms>Date.now()?'<button data-action="publish">发布草稿</button> ':'')+
+    (['DRAFT','PUBLISHED','MATCHING'].includes(row.status) && row.expires_ms>Date.now()?'<button data-action="withdraw">撤回意向</button>':'')+
+    '<div class="summary"><div>已成交<b>'+fmt(row.filled_quantity)+'</b></div><div>已预留<b>'+
+    fmt(row.reserved_quantity)+'</b></div><div>可用<b>'+fmt(available)+'</b></div><div class="'+(result.uncovered_quantity>0?'coverage-warning':'')+'">报价未覆盖<b>'+
+    fmt(result.uncovered_quantity)+'</b></div></div><section class="recommendation" aria-label="推荐依据"><strong>推荐依据 · 收到 '+result.quote_count+' 笔，'+result.matches.length+' 笔可选</strong>'+
+    '<p>'+(row.side==='BUY'?'买入低价优先':'卖出高价优先')+'，同价按提交时间，再按报价编号。按排序分配可用份额。报价量是机构愿意提供的份额，推荐量是这一笔在推荐组合中的分配。推荐量为 0 的有效报价仍可选择。</p>'+
+    '</section><div class="table"><table><thead><tr><th>机构</th><th>价格</th><th>市场价参考</th><th>报价量</th><th>成交条件</th><th>提交时间</th><th>推荐量</th><th>操作</th></tr></thead><tbody>'+
+    (result.matches.map(q => '<tr><td>'+q.name+'</td><td>'+quotePrice(q)+'</td><td>'+marketPrice+'</td><td>'+fmt(q.quoted_quantity)+'</td><td>'+(q.allow_partial?'可部分':'仅全量')+'</td><td>'+new Date(q.submitted_ms).toLocaleTimeString('zh-CN')+'</td><td class="'+(q.recommended_quantity>0?'recommended-qty':'')+'">'+fmt(q.recommended_quantity)+'</td><td><button data-action="select" data-id="'+q.quote_id+'" data-full="'+(!q.allow_partial)+'" data-qty="'+(q.recommended_quantity || Math.min(q.quoted_quantity,available))+'">选择报价</button></td></tr>').join('') || '<tr><td colspan="8">暂无可选报价</td></tr>')+'</tbody></table></div>'+excludedDetails;
+  el('workflow').innerHTML = matches.map(m => {
+    const both = m.taker_confirmed_ms && m.maker_confirmed_ms;
+    const button = (label, action, actor) => '<button data-action="'+action+'" data-id="'+m.id+'" data-actor="'+actor+'">'+label+'</button> ';
+    const active = row.expires_ms > Date.now();
+    return '<div class="panel"><strong>确认单 #'+m.id+' · '+m.maker+'</strong><p>'+(basis?(m.price_mills-1001)+' bp':price(m.price_mills)+' 元/份')+' · '+fmt(m.quantity)+' 份</p>'+
+      '<p>需求方 '+(m.taker_confirmed_ms?'已确认':'待确认')+' · 报价方 '+(m.maker_confirmed_ms?'已确认':'待确认')+'</p>'+
+      (m.resolved_ms ? '<span class="tag">已核实取消，预留已释放</span>' :
+        m.requested_ms ? '<p class="alert-item">取消待核实，数量仍预留</p><p id="cancel-reason-'+m.id+'"></p>' +
+          (!dealerView ? button('模拟核实未成交并释放','resolve_cancel',taker()) : '') :
+        m.execution_ref ? '<span class="tag">模拟成交 '+m.execution_ref+'</span>' :
+        (!dealerView && active && !m.taker_confirmed_ms ? button('需求方确认','confirm',taker()) : '')+
+        (dealerView && active && !m.maker_confirmed_ms ? button('报价方确认','confirm',actor) : '')+
+        (dealerView && both ? button('申请取消','request_cancel',actor) : '')+
+        (!dealerView && both ? (basis ? '<p>等待最终参考价，当前原型支持加减点确认。</p>' : button('回填模拟交易所成交','execute',taker())) : ''))+'</div>';
+  }).join('') || '<p>选定报价后，这里会显示本机构相关确认单。</p>';
+  for (const match of matches) {
+    const reasonField = el('cancel-reason-'+match.id);
+    if (reasonField) reasonField.textContent = '取消原因 · '+match.reason;
+  }
+}
+
+el('list').onclick = event => {
+  const button = event.target.closest('[data-intent]');
+  if (button) { selected = Number(button.dataset.intent); run(refresh); }
+};
+el('intent').onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.target);
+  run(async () => {
+    const result = await api('/intents',taker(),{etf_code:data.get('code'),side:data.get('side'),
+      quantity:Number(data.get('qty')),limit_price:data.get('limit'),minutes:Number(data.get('minutes')),
+      pricing_mode:data.get('pricing_mode'),benchmark_type:data.get('benchmark_type'),
+      benchmark_window:data.get('benchmark_window'),spread_limit:data.get('spread_limit'),
+      draft:event.submitter?.value==='draft',recipients:data.getAll('recipient').map(Number),
+      allow_partial:data.has('partial')});
+    selected = result.intent_id;
+    el('status').textContent = result.status==='DRAFT' ? '草稿已保存。' : '意向已发布。';
+    await refresh();
+  });
+};
+el('desk').onsubmit = event => {
+  event.preventDefault();
+  const data = new FormData(event.target);
+  run(async () => {
+    await api(path('quotes'),maker(),{price:data.get('price'),spread_bps:data.get('price'),quantity:Number(data.get('qty')),
+      allow_partial:data.get('allow_partial')==='true',valid_minutes:Number(data.get('valid_minutes'))});
+    el('status').textContent = '报价已保存。';
+    await refresh();
+  });
+};
+document.addEventListener('click',event => {
+  const button = event.target.closest('[data-action]');
+  if (!button) return;
+  const {action,id,qty,actor} = button.dataset;
+  let payload = id ? {action,match_id:Number(id)} : {action};
+  if (action === 'select') {
+    const quantity = button.dataset.full === 'true'
+      ? (confirm('该报价仅接受全量成交。选择 '+fmt(qty)+' 份？') ? qty : null)
+      : prompt('输入拟确认数量（份），可按需调整',qty);
+    if (quantity === null) return;
+    payload = {action,quote_id:Number(id),quantity:Number(quantity)};
+  }
+  if (action === 'request_cancel') {
+    const reason = prompt('请填写取消原因（1–300 字）');
+    if (reason === null) return;
+    payload.reason = reason;
+  }
+  if (action === 'resolve_cancel' && !confirm('确认已核实未申报或未成交部分已取消？')) return;
+  if (action === 'withdraw_quote') payload = {action:'withdraw',quote_id:Number(id)};
+  button.disabled = true;
+  run(async () => {
+    try {
+      const reply = await api(path(action === 'withdraw_quote' ? 'quotes' : 'workflow'),actor || taker(),payload);
+      el('status').textContent = reply.message;
+      await refresh();
+    } finally { button.disabled = false; }
+  });
+});
+async function showSession(session) {
+  ++generation;
+  identity = session;
+  selected = undefined;
+  el('welcome').hidden = Boolean(session);
+  el('workspace').hidden = !session;
+  el('account-bar').hidden = !session;
+  el('account-name').textContent = session?.name || '';
+  if (session) {
+    try { await refresh(); }
+    catch (error) { el('status').textContent = error.message; }
+  }
+}
+el('login').onsubmit = async event => {
+  event.preventDefault();
+  const form = event.target;
+  try {
+    const session = await api('/session', undefined, Object.fromEntries(new FormData(form)));
+    form.elements.password.value = '';
+    el('login-status').textContent = '';
+    await showSession(session);
+  } catch (error) { el('login-status').textContent = error.message; }
+};
+el('logout').onclick = () => run(async () => {
+  await api('/logout', undefined, {});
+  el('status').textContent = '';
+  await showSession(null);
+});
+if (location.protocol === 'file:') el('login-status').textContent = '请通过启动窗口显示的本地 HTTP 地址打开。';
+else api('/session').then(showSession).catch(error => { el('login-status').textContent = error.message; });
+</script></html>
